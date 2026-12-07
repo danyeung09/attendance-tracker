@@ -837,6 +837,15 @@
       return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
     };
 
+    // The History trends (charts and their CSV exports) read weeks Monday to
+    // Sunday instead, so a week's Lord's Day closes it and is reported together
+    // with the small groups that met in the days before it.
+    const historyWeekStart = (s) => {
+      const d = new Date(s + 'T00:00:00');
+      d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    };
+
     const weekLabel = (s, lang) =>
       lang === 'zh' ? `${fmtDateShort(s, 'zh-TW')}當週`
       : lang === 'ko' ? `${fmtDateShort(s, 'ko-KR')} 주간`
@@ -1780,7 +1789,7 @@
         const forSeries = (sr) => data.attendance.filter(a => inScope(a) && sr.groups.some(g => g.id === a.groupId));
         const everything = data.attendance.filter(a =>
           inScope(a) && series.some(sr => sr.groups.some(g => g.id === a.groupId)));
-        const weeks = [...new Set(everything.map(a => weekStart(a.date)))].sort();
+        const weeks = [...new Set(everything.map(a => historyWeekStart(a.date)))].sort();
         if (!weeks.length) return { labels: [], datasets: [] };
 
         return {
@@ -1791,7 +1800,7 @@
             return {
               label: sr.label,
               data: weeks.map(w => {
-                const wk = recs.filter(a => weekStart(a.date) === w);
+                const wk = recs.filter(a => historyWeekStart(a.date) === w);
                 return wk.length ? wk.reduce((sum, r) => sum + r.records.filter(x => x.present).length, 0) : null;
               }),
               borderColor: color,
@@ -2104,8 +2113,8 @@
         const groups   = series.flatMap(sr => sr.groups);
         const relevant = data.attendance.filter(a =>
           groups.some(g => g.id === a.groupId) && (!meetingIds.length || meetingIds.includes(a.meetingId)));
-        const weeks     = [...new Set(relevant.map(a => weekStart(a.date)))].sort();
-        const inWeek    = (week) => relevant.filter(a => weekStart(a.date) === week);
+        const weeks     = [...new Set(relevant.map(a => historyWeekStart(a.date)))].sort();
+        const inWeek    = (week) => relevant.filter(a => historyWeekStart(a.date) === week);
         const presentIn = (recs) => recs.reduce((sum, r) => sum + r.records.filter(x => x.present).length, 0);
 
         // A meeting with nothing recorded is left out rather than carried as a
